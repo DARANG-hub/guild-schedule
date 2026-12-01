@@ -940,8 +940,9 @@ const roleOf=u=>u&&u===S.leader?'길드장':u&&u===S.sub?'부길드장':'';
 function rDays(r){const s=parseYmd(r.start);return [0,1,2,3,4,5,6].map(o=>{const d=addDays(s,o);return{off:o,date:ymd(d),d,wd:d.getDay()}})}
 function curRound(){
   const td=ymd(new Date());
-  const rs=[...S.rounds].sort((a,b)=>String(b.start).localeCompare(String(a.start)));
-  return rs.find(r=>r.status==='open')||rs.find(r=>ymd(addDays(parseYmd(r.start),6))>=td)||null;
+  // 기간(시작일+6일)이 끝난 모집은 보여주지 않아요
+  const rs=[...S.rounds].filter(r=>ymd(addDays(parseYmd(r.start),6))>=td).sort((a,b)=>String(b.start).localeCompare(String(a.start)));
+  return rs.find(r=>r.status==='open')||rs[0]||null;
 }
 // 예전에 저장된 응답(시간 정보 없음)은 메모에서 시간을 다시 읽어요
 function aTimes(a,r){if(a.times&&Object.keys(a.times).length)return a.times;const tw=parseAvailTimes(a.memo);const o={};rDays(r).forEach(d=>{if(tw[d.wd]&&(a.days||[]).includes(d.off))o[d.off]=tw[d.wd]});return o}
@@ -1350,8 +1351,9 @@ async function cleanupPast(){
       for(const j of js.filter(j=>j.uid===S.uid))await del(S.db.collection('joins').doc(j._id).delete());
     }
   }
-  if(S.isOwner){const lim=ymd(addDays(new Date(),-21));
-    for(const r of S.rounds.filter(r=>r.start<lim)){await del(S.db.collection('rounds').doc(safe(r.id)).delete());for(const a of S.answers.filter(a=>a.roundId===r.id))await del(S.db.collection('answers').doc(a._id).delete())}}
+  // 기간이 끝난 모집과 응답은 길드장·부길드장 앱이 열릴 때 삭제
+  if(S.isOwner){const td0=ymd(new Date());
+    for(const r of S.rounds.filter(r=>ymd(addDays(parseYmd(r.start),6))<td0)){await del(S.db.collection('rounds').doc(safe(r.id)).delete());for(const a of S.answers.filter(a=>a.roundId===r.id))await del(S.db.collection('answers').doc(a._id).delete())}}
   const old=Date.now()-30*864e5;
   for(const c of S.comments.filter(c=>c.uid===S.uid&&(c.at||0)<old))await del(S.db.collection('comments').doc(c._id).delete());
 }
