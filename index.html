@@ -18,13 +18,13 @@
 :root{
   --bg:#f5efe3; --card:#fffdf8; --ink:#2a2832; --muted:#8a8172; --line:#e6ddcb;
   --accent:#2f6f62; --accent-soft:#dcebe6; --gold:#b9852b; --gold-soft:#f6e9cf; --danger:#b5483b;
-  --glenn:#3d6fb6; --glenn-soft:#dde7f6; --bri:#9a4a8c; --bri-soft:#f2e0ee; --crom:#23867a; --crom-soft:#d6efea; --rift:#b86a14; --rift-soft:#f6e6d0; --imp:#c2334d; --imp-soft:#f8dde2; --tala:#4f8a2b; --tala-soft:#e2f0d6; --talh:#3d3f52; --talh-soft:#e2e3ea; --etc:#8a8172; --etc-soft:#ece6da;
+  --glenn:#3d6fb6; --glenn-soft:#dde7f6; --bri:#9a4a8c; --bri-soft:#f2e0ee; --crom:#23867a; --crom-soft:#d6efea; --rift:#b0307a; --rift-soft:#f8dcec; --imp:#c2334d; --imp-soft:#f8dde2; --tala:#4f8a2b; --tala-soft:#e2f0d6; --talh:#7a1d3a; --talh-soft:#f3dce3; --etc:#8a8172; --etc-soft:#ece6da;
   --radius:14px;
 }
 @media (prefers-color-scheme: dark){
   :root{ --bg:#1b1a20; --card:#25242b; --ink:#ece7dc; --muted:#9d9586; --line:#37353d;
     --accent:#5fb3a1; --accent-soft:#24423c; --gold:#d9a650; --gold-soft:#3e3424; --danger:#e07a6c;
-    --glenn:#7fa8e6; --glenn-soft:#25324a; --bri:#d58bc8; --bri-soft:#45293f; --crom:#5cc9b8; --crom-soft:#1f3b38; --rift:#e5a75a; --rift-soft:#44331f; --imp:#f07a8f; --imp-soft:#47232b; --tala:#94cf6a; --tala-soft:#2a3a20; --talh:#c9cbe0; --talh-soft:#34354a; --etc:#9d9586; --etc-soft:#333139; }
+    --glenn:#7fa8e6; --glenn-soft:#25324a; --bri:#d58bc8; --bri-soft:#45293f; --crom:#5cc9b8; --crom-soft:#1f3b38; --rift:#e88cc0; --rift-soft:#46243a; --imp:#f07a8f; --imp-soft:#47232b; --tala:#94cf6a; --tala-soft:#2a3a20; --talh:#d0708c; --talh-soft:#3e1f29; --etc:#9d9586; --etc-soft:#333139; }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;font-size:15px}
@@ -183,7 +183,7 @@ html.themed{background:#2b3a92}
 body.theme-a{
   --ink:#1d2260; --muted:#5b61a3; --card:rgba(242,240,255,.78); --line:rgba(120,130,220,.22); --bg:rgba(255,255,255,.6);
   --accent:#3b4cc8; --accent-soft:rgba(80,100,230,.16); --gold:#c99a3f; --gold-soft:rgba(255,243,215,.85); --danger:#d8344a;
-  --glenn:#2c66e0; --glenn-soft:#dbe6ff; --bri:#9442d6; --bri-soft:#f0e0ff; --crom:#0f8f86; --crom-soft:#d4f3ef; --rift:#c46a10; --rift-soft:#fde8cf; --imp:#d42a4c; --imp-soft:#ffdde4; --tala:#3f8f1f; --tala-soft:#e0f4d3; --talh:#6a6e8c; --talh-soft:#e3e4ef; --etc:#6b6f9e; --etc-soft:#e6e6f5;
+  --glenn:#2c66e0; --glenn-soft:#dbe6ff; --bri:#9442d6; --bri-soft:#f0e0ff; --crom:#0f8f86; --crom-soft:#d4f3ef; --rift:#b8287c; --rift-soft:#fde0f0; --imp:#d42a4c; --imp-soft:#ffdde4; --tala:#3f8f1f; --tala-soft:#e0f4d3; --talh:#821c40; --talh-soft:#f6dde6; --etc:#6b6f9e; --etc-soft:#e6e6f5;
   --frame:rgba(244,218,160,.95);
 }
 .theme-a #bgfx::after{background:linear-gradient(180deg,rgba(18,24,90,.55) 0%,rgba(18,24,90,.28) 14%,rgba(20,30,100,.05) 26%,rgba(30,40,130,.18) 50%,rgba(25,32,110,.32) 100%)}
@@ -252,7 +252,7 @@ body.theme-a{
 body.theme-b{
   --ink:#eef0ff; --muted:#a6acdc; --card:rgba(16,20,60,.72); --line:rgba(200,190,255,.16); --bg:rgba(255,255,255,.06);
   --accent:#a9bbff; --accent-soft:rgba(150,170,255,.16); --gold:#e9cd8c; --gold-soft:rgba(233,205,140,.13); --danger:#ff8c9b;
-  --glenn:#8db6ff; --glenn-soft:rgba(110,150,255,.2); --bri:#df9fff; --bri-soft:rgba(200,130,255,.2); --crom:#6fe0d0; --crom-soft:rgba(80,220,200,.18); --rift:#ffbf73; --rift-soft:rgba(255,170,80,.18); --imp:#ff8aa0; --imp-soft:rgba(255,110,140,.18); --tala:#a6e07c; --tala-soft:rgba(140,220,100,.18); --talh:#d9dbf2; --talh-soft:rgba(210,212,240,.18); --etc:#b0b4d8; --etc-soft:rgba(255,255,255,.08);
+  --glenn:#8db6ff; --glenn-soft:rgba(110,150,255,.2); --bri:#df9fff; --bri-soft:rgba(200,130,255,.2); --crom:#6fe0d0; --crom-soft:rgba(80,220,200,.18); --rift:#ff9fd4; --rift-soft:rgba(255,140,200,.18); --imp:#ff8aa0; --imp-soft:rgba(255,110,140,.18); --tala:#a6e07c; --tala-soft:rgba(140,220,100,.18); --talh:#d9708f; --talh-soft:rgba(200,90,120,.2); --etc:#b0b4d8; --etc-soft:rgba(255,255,255,.08);
   --hair:rgba(233,205,140,.45);
 }
 .theme-b #bgfx::after{background:linear-gradient(180deg,rgba(8,10,40,.62) 0%,rgba(8,10,40,.38) 14%,rgba(8,10,40,.62) 30%,rgba(6,8,32,.82) 100%)}
@@ -459,6 +459,15 @@ header .swords{width:30px;height:30px;vertical-align:-6px;margin-right:4px;filte
   box-shadow:0 0 6px rgba(200,240,255,.9),0 0 14px rgba(170,220,255,.6)}
 .sp-knob{position:absolute;top:50%;left:0;width:var(--kw);aspect-ratio:1;transform:translate(-50%,-50%);filter:drop-shadow(0 0 6px rgba(255,255,255,.9)) drop-shadow(0 0 14px rgba(200,180,255,.8))}
 .sp-knob svg{width:100%;height:100%;display:block}
+
+/* 던전 그림 */
+.dimg{object-fit:cover;flex:none;border-radius:28%;box-shadow:0 0 0 1.5px rgba(233,216,166,.9),0 2px 6px rgba(0,0,0,.25)}
+.legend span.hasimg::before{display:none}.lg-img{width:18px;height:18px;margin-right:5px;vertical-align:-4px;border-radius:50%}
+.dg button{display:flex;align-items:center;justify-content:center;gap:8px}.dg-img{width:30px;height:30px}
+.ev.evbg{background:linear-gradient(180deg,rgba(14,18,60,.55) 0%,rgba(14,18,60,.3) 35%,rgba(240,242,255,.93) 58%,rgba(240,242,255,.97) 100%),var(--bgi) var(--bgp)/cover!important}
+.ev.evbg .ev-name,.ev.evbg .ev-time{color:#fff!important;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.ev.evbg .ev-top{min-height:110px;align-items:flex-start}
+.ev.evbg .ev-count{background:rgba(14,18,60,.75)!important;color:#fff!important;border:1px solid rgba(233,216,166,.7)}
 </style>
 <div id="splash"><div class="sp-stage" id="spStage"><img id="spImg" alt="">
   <div class="sp-track"><div class="sp-fill" id="spFill"></div>
@@ -563,6 +572,10 @@ const DUNGEONS=[
   {key:'임프의 악몽',short:'임프',max:4,until:'2027-02-11',c:'--imp',cs:'--imp-soft'},
 ];
 const DEFAULT_MAX=8;
+// 던전 그림: 아이콘(dg-이름.png)과 파티 카드 배경(dg-이름-bg.jpg)
+const ART={"크롬바스 심연": {"id": "crom", "pos": "center 25%"}, "글렌 베르나": {"id": "glenn", "pos": "center 22%"}, "브리레흐": {"id": "bri", "pos": "center 20%"}, "믿음의 균열": {"id": "rift", "pos": "center 18%"}, "탈라가흐 일반": {"id": "tala", "pos": "center 18%"}, "탈라가흐 어려움": {"id": "talh", "pos": "center 20%"}, "임프의 악몽": {"id": "imp", "pos": "center 15%"}};// ART-END
+for(const d of DUNGEONS){const a=ART[d.key];if(a){d.img=`dg-${a.id}.png`;d.bg=`dg-${a.id}-bg.jpg`;d.bgpos=a.pos}}
+const dImg=(d,c)=>d.img?`<img class="dimg ${c}" src="${d.img}" alt="" loading="lazy">`:'';
 const dOn=date=>DUNGEONS.filter(d=>!d.until||String(date)<=d.until); // 그 날짜에 열려 있는 던전
 const maxFor=name=>(DUNGEONS.find(d=>d.key===name)||{}).max||DEFAULT_MAX;
 const DISCORD_ON=false; // 디스코드 웹후크를 받으면 true로 바꿔요
@@ -764,7 +777,7 @@ function renderCal(){
   const start=addDays(m,-m.getDay());
   const todayS=ymd(new Date());
   const isThis=y===today0.getFullYear()&&mo===today0.getMonth();
-  let h=`<div class="legend">${dOn(ymd(new Date())).map(d=>`<span style="${cvars(d)}" title="${esc(d.key)}">${d.short}</span>`).join('')}</div>`;
+  let h=`<div class="legend">${dOn(ymd(new Date())).map(d=>`<span style="${cvars(d)}" title="${esc(d.key)}" class="${d.img?'hasimg':''}">${dImg(d,'lg-img')}${d.short}</span>`).join('')}</div>`;
   h+=renderRound();
   h+=`<div class="cal"><div class="calnav"><button class="iconbtn" data-act="mon" data-n="-1">‹</button>
     <div class="lbl">${y}년 ${mo+1}월${isThis?'':`<button class="today-btn" data-act="mon" data-n="0">오늘</button>`}</div>
@@ -797,7 +810,7 @@ function eventCard(ev){
   const mine=js.some(j=>j.uid===S.uid),full=js.length>=max,past=evEnd(ev).getTime()<Date.now();
   const canDel=writable()&&(ev.by===S.uid||S.isOwner);
   const empties=Math.max(0,Math.min(max-js.length,8));
-  return `<article class="ev ${mine?'mine':''} ${past?'past':''}" style="${cvars(d)}"><span class="ribbon" aria-hidden="true"></span>
+  return `<article class="ev ${mine?'mine':''} ${past?'past':''} ${d.bg?'evbg':''}" style="${cvars(d)}${d.bg?`;--bgi:url(${d.bg});--bgp:${d.bgpos}`:''}"><span class="ribbon" aria-hidden="true"></span>
     <div class="ev-top"><div class="ev-name">${esc(d.key)}</div><div class="ev-time">${esc(ev.time||'시간 미정')}</div>
       <div class="ev-count ${full?'full':''}">${js.length}/${max}</div></div>
     ${ev.memo?`<div class="ev-memo">${esc(ev.memo)}</div>`:''}
@@ -896,7 +909,7 @@ function drawApply(){
   const cnt=t=>{const e=sameDay.find(x=>(x.time||'')===t);return e?joinsOf(e.id).length:0};
   $('#modal').innerHTML=`<div class="sheet-bg" data-act="close-bg"><form class="sheet" id="af">
     <h2>참여 신청</h2><p class="sub">${dlabel(A.date)}</p>
-    <div class="f"><label>던전</label><div class="dg">${dOn(A.date).map(d=>`<button type="button" style="${cvars(d)}" class="${A.dungeon===d.key?'on':''}" data-act="pick-d" data-v="${esc(d.key)}">${esc(d.key)}</button>`).join('')}</div></div>
+    <div class="f"><label>던전</label><div class="dg">${dOn(A.date).map(d=>`<button type="button" style="${cvars(d)}" class="${A.dungeon===d.key?'on':''}" data-act="pick-d" data-v="${esc(d.key)}">${dImg(d,'dg-img')}${esc(d.key)}</button>`).join('')}</div></div>
     <div class="f"><label>시간</label><div class="chips">${times.map(t=>`<button type="button" class="${(A.time||'')===t?'on':''}" data-act="pick-t" data-v="${t}">${t||'시간 미정'}${cnt(t)?`<small>${cnt(t)}명</small>`:''}</button>`).join('')}
       <button type="button" class="${custom?'on':''}" data-act="pick-custom">${custom?esc(A.time):'직접 입력'}</button></div>
       <input type="time" id="ctime" style="margin-top:8px;display:${custom?'block':'none'}" value="${esc(custom?A.time:'')}"></div>
