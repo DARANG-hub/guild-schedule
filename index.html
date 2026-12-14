@@ -18,13 +18,13 @@
 :root{
   --bg:#f5efe3; --card:#fffdf8; --ink:#2a2832; --muted:#8a8172; --line:#e6ddcb;
   --accent:#2f6f62; --accent-soft:#dcebe6; --gold:#b9852b; --gold-soft:#f6e9cf; --danger:#b5483b;
-  --glenn:#3d6fb6; --glenn-soft:#dde7f6; --bri:#9a4a8c; --bri-soft:#f2e0ee; --crom:#23867a; --crom-soft:#d6efea; --rift:#b86a14; --rift-soft:#f6e6d0; --etc:#8a8172; --etc-soft:#ece6da;
+  --glenn:#3d6fb6; --glenn-soft:#dde7f6; --bri:#9a4a8c; --bri-soft:#f2e0ee; --crom:#23867a; --crom-soft:#d6efea; --rift:#b86a14; --rift-soft:#f6e6d0; --imp:#c2334d; --imp-soft:#f8dde2; --etc:#8a8172; --etc-soft:#ece6da;
   --radius:14px;
 }
 @media (prefers-color-scheme: dark){
   :root{ --bg:#1b1a20; --card:#25242b; --ink:#ece7dc; --muted:#9d9586; --line:#37353d;
     --accent:#5fb3a1; --accent-soft:#24423c; --gold:#d9a650; --gold-soft:#3e3424; --danger:#e07a6c;
-    --glenn:#7fa8e6; --glenn-soft:#25324a; --bri:#d58bc8; --bri-soft:#45293f; --crom:#5cc9b8; --crom-soft:#1f3b38; --rift:#e5a75a; --rift-soft:#44331f; --etc:#9d9586; --etc-soft:#333139; }
+    --glenn:#7fa8e6; --glenn-soft:#25324a; --bri:#d58bc8; --bri-soft:#45293f; --crom:#5cc9b8; --crom-soft:#1f3b38; --rift:#e5a75a; --rift-soft:#44331f; --imp:#f07a8f; --imp-soft:#47232b; --etc:#9d9586; --etc-soft:#333139; }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;font-size:15px}
@@ -183,7 +183,7 @@ html.themed{background:#2b3a92}
 body.theme-a{
   --ink:#1d2260; --muted:#5b61a3; --card:rgba(242,240,255,.78); --line:rgba(120,130,220,.22); --bg:rgba(255,255,255,.6);
   --accent:#3b4cc8; --accent-soft:rgba(80,100,230,.16); --gold:#c99a3f; --gold-soft:rgba(255,243,215,.85); --danger:#d8344a;
-  --glenn:#2c66e0; --glenn-soft:#dbe6ff; --bri:#9442d6; --bri-soft:#f0e0ff; --crom:#0f8f86; --crom-soft:#d4f3ef; --rift:#c46a10; --rift-soft:#fde8cf; --etc:#6b6f9e; --etc-soft:#e6e6f5;
+  --glenn:#2c66e0; --glenn-soft:#dbe6ff; --bri:#9442d6; --bri-soft:#f0e0ff; --crom:#0f8f86; --crom-soft:#d4f3ef; --rift:#c46a10; --rift-soft:#fde8cf; --imp:#d42a4c; --imp-soft:#ffdde4; --etc:#6b6f9e; --etc-soft:#e6e6f5;
   --frame:rgba(244,218,160,.95);
 }
 .theme-a #bgfx::after{background:linear-gradient(180deg,rgba(18,24,90,.55) 0%,rgba(18,24,90,.28) 14%,rgba(20,30,100,.05) 26%,rgba(30,40,130,.18) 50%,rgba(25,32,110,.32) 100%)}
@@ -252,7 +252,7 @@ body.theme-a{
 body.theme-b{
   --ink:#eef0ff; --muted:#a6acdc; --card:rgba(16,20,60,.72); --line:rgba(200,190,255,.16); --bg:rgba(255,255,255,.06);
   --accent:#a9bbff; --accent-soft:rgba(150,170,255,.16); --gold:#e9cd8c; --gold-soft:rgba(233,205,140,.13); --danger:#ff8c9b;
-  --glenn:#8db6ff; --glenn-soft:rgba(110,150,255,.2); --bri:#df9fff; --bri-soft:rgba(200,130,255,.2); --crom:#6fe0d0; --crom-soft:rgba(80,220,200,.18); --rift:#ffbf73; --rift-soft:rgba(255,170,80,.18); --etc:#b0b4d8; --etc-soft:rgba(255,255,255,.08);
+  --glenn:#8db6ff; --glenn-soft:rgba(110,150,255,.2); --bri:#df9fff; --bri-soft:rgba(200,130,255,.2); --crom:#6fe0d0; --crom-soft:rgba(80,220,200,.18); --rift:#ffbf73; --rift-soft:rgba(255,170,80,.18); --imp:#ff8aa0; --imp-soft:rgba(255,110,140,.18); --etc:#b0b4d8; --etc-soft:rgba(255,255,255,.08);
   --hair:rgba(233,205,140,.45);
 }
 .theme-b #bgfx::after{background:linear-gradient(180deg,rgba(8,10,40,.62) 0%,rgba(8,10,40,.38) 14%,rgba(8,10,40,.62) 30%,rgba(6,8,32,.82) 100%)}
@@ -557,8 +557,11 @@ const DUNGEONS=[
   {key:'브리레흐',short:'브리',c:'--bri',cs:'--bri-soft'},
   {key:'크롬바스 심연',short:'심연',max:4,c:'--crom',cs:'--crom-soft'},
   {key:'믿음의 균열',short:'균열',max:8,c:'--rift',cs:'--rift-soft'},
+  // 기간한정 던전: until(마지막 날) 이 지나면 신청·확정·표시에서 빠져요
+  {key:'임프의 악몽',short:'임프',max:4,until:'2027-02-11',c:'--imp',cs:'--imp-soft'},
 ];
 const DEFAULT_MAX=8;
+const dOn=date=>DUNGEONS.filter(d=>!d.until||String(date)<=d.until); // 그 날짜에 열려 있는 던전
 const maxFor=name=>(DUNGEONS.find(d=>d.key===name)||{}).max||DEFAULT_MAX;
 const DISCORD_ON=false; // 디스코드 웹후크를 받으면 true로 바꿔요
 const TIMES=['10:00','13:00','15:00','17:00','19:00','20:00','21:00','22:00','23:00'];
@@ -695,6 +698,7 @@ function parseText(t){
   const gi=t.search(/글렌|베르나|글베/),bi=t.replace(/(브리레흐|브리|레흐)\s*[:·\-]?\s*(?=믿음|균열|4관|사관)/g,m=>' '.repeat(m.length)).search(/브리|레흐/),ci=t.search(/크롬|심연|크심/),ri=t.search(/믿음|균열|4관|사관/);
   if(gi>=0)found.push([gi,DUNGEONS[0].key]);if(bi>=0)found.push([bi,DUNGEONS[1].key]);
   if(ci>=0)found.push([ci,DUNGEONS[2].key]);if(ri>=0)found.push([ri,DUNGEONS[3].key]);
+  {const ii=t.search(/임프|악몽/);if(ii>=0&&dOn(ymd(new Date())).some(d=>d.key===DUNGEONS[4].key))found.push([ii,DUNGEONS[4].key])}
   const dungeons=found.sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
   return{dates,time,dungeons};
 }
@@ -703,7 +707,9 @@ function detectHtml(p){
   const td=ymd(new Date()),fut=p.dates.filter(d=>d>=td);
   const dl=p.dates.length?p.dates.map(d=>`<span style="${d<td?'text-decoration:line-through;opacity:.6':''}">${shortDate(d)}</span>`).join(', '):'날짜 ?';
   const parts=[`📅 ${dl}`,p.dungeons.length?`⚔️ ${p.dungeons.join(' · ')}`:'⚔️ 던전 ?',`🕘 ${p.time||'시간 미정'}`].join('&nbsp; ');
-  if(fut.length&&p.dungeons.length)return{cls:'ok',html:parts+`<br>등록하면 <b>${fut.length*p.dungeons.length}개</b> 파티에 자동으로 참여돼요.${fut.length<p.dates.length?' (지난 날짜는 빼요)':''}`};
+  const nOk=fut.reduce((n,d)=>n+p.dungeons.filter(g=>dOn(d).some(x=>x.key===g)).length,0);
+  if(fut.length&&p.dungeons.length&&!nOk)return{cls:'half',html:parts+'<br>기간이 끝난 던전이라 캘린더에 추가하지 않아요.'};
+  if(fut.length&&p.dungeons.length)return{cls:'ok',html:parts+`<br>등록하면 <b>${nOk}개</b> 파티에 자동으로 참여돼요.${fut.length<p.dates.length?' (지난 날짜는 빼요)':''}`};
   if(p.dates.length&&!fut.length&&p.dungeons.length)return{cls:'half',html:parts+'<br>지난 날짜라서 캘린더에 추가하지 않아요.'};
   return{cls:'half',html:parts+`<br>${p.dates.length?'던전 이름(글렌/브리/심연/균열)':'날짜'}이 있어야 캘린더에 추가돼요.`};
 }
@@ -742,7 +748,7 @@ async function postComment(){
   try{
     const eventIds=[];let note='';
     if(auto&&fut.length&&p.dungeons.length){
-      for(const d of fut)for(const dg of p.dungeons){const ev=await applyTo(d,dg,p.time,'');if(ev)eventIds.push(ev.id)}
+      for(const d of fut)for(const dg of p.dungeons){if(!dOn(d).some(x=>x.key===dg))continue;const ev=await applyTo(d,dg,p.time,'');if(ev)eventIds.push(ev.id)}
     }else if(auto&&(p.dates.length||p.dungeons.length)){note=p.dates.length&&p.dungeons.length?'지난 날짜라 캘린더에 추가하지 않았어요':p.dates.length?'던전 이름이 없어서 캘린더에 추가하지 않았어요':'날짜가 없어서 캘린더에 추가하지 않았어요'}
     const ok=await guard(S.db.collection('comments').doc().set({uid:S.uid,text,at:Date.now(),eventIds,note}),eventIds.length?`댓글 등록 · 파티 ${eventIds.length}개에 참여했어요`:'댓글을 등록했어요');
     if(ok){ta.value='';ta.dispatchEvent(new Event('input',{bubbles:true}))}
@@ -754,7 +760,7 @@ function renderCal(){
   const start=addDays(m,-m.getDay());
   const todayS=ymd(new Date());
   const isThis=y===today0.getFullYear()&&mo===today0.getMonth();
-  let h=`<div class="legend">${DUNGEONS.map(d=>`<span style="${cvars(d)}">${d.key}</span>`).join('')}</div>`;
+  let h=`<div class="legend">${dOn(ymd(new Date())).map(d=>`<span style="${cvars(d)}">${d.key}</span>`).join('')}</div>`;
   h+=renderRound();
   h+=`<div class="cal"><div class="calnav"><button class="iconbtn" data-act="mon" data-n="-1">‹</button>
     <div class="lbl">${y}년 ${mo+1}월${isThis?'':`<button class="today-btn" data-act="mon" data-n="0">오늘</button>`}</div>
@@ -870,7 +876,7 @@ function openProfile(after){
 
 const A={date:null,dungeon:null,time:''};
 function openApply(date){
-  A.date=date;A.dungeon=A.dungeon||DUNGEONS[0].key;A.time=A.time??'';
+  A.date=date;if(!dOn(date).some(d=>d.key===A.dungeon))A.dungeon='';A.dungeon=A.dungeon||DUNGEONS[0].key;A.time=A.time??'';
   drawApply();
 }
 function findMatch(){
@@ -886,7 +892,7 @@ function drawApply(){
   const cnt=t=>{const e=sameDay.find(x=>(x.time||'')===t);return e?joinsOf(e.id).length:0};
   $('#modal').innerHTML=`<div class="sheet-bg" data-act="close-bg"><form class="sheet" id="af">
     <h2>참여 신청</h2><p class="sub">${dlabel(A.date)}</p>
-    <div class="f"><label>던전</label><div class="dg">${DUNGEONS.map(d=>`<button type="button" style="${cvars(d)}" class="${A.dungeon===d.key?'on':''}" data-act="pick-d" data-v="${esc(d.key)}">${esc(d.key)}</button>`).join('')}</div></div>
+    <div class="f"><label>던전</label><div class="dg">${dOn(A.date).map(d=>`<button type="button" style="${cvars(d)}" class="${A.dungeon===d.key?'on':''}" data-act="pick-d" data-v="${esc(d.key)}">${esc(d.key)}</button>`).join('')}</div></div>
     <div class="f"><label>시간</label><div class="chips">${times.map(t=>`<button type="button" class="${(A.time||'')===t?'on':''}" data-act="pick-t" data-v="${t}">${t||'시간 미정'}${cnt(t)?`<small>${cnt(t)}명</small>`:''}</button>`).join('')}
       <button type="button" class="${custom?'on':''}" data-act="pick-custom">${custom?esc(A.time):'직접 입력'}</button></div>
       <input type="time" id="ctime" style="margin-top:8px;display:${custom?'block':'none'}" value="${esc(custom?A.time:'')}"></div>
@@ -1090,10 +1096,10 @@ function openConfirm(){
 function drawConfirm(r){
   const days=rDays(r),as=ansOf(r);
   const avail=o=>as.filter(a=>(a.days||[]).includes(o));
-  let h=`<div class="sheet-bg" data-act="close-bg"><form class="sheet" id="cff"><h2>✅ 일정 확정</h2><p class="sub">던전마다 요일을 고르고, 요일별로 시간을 정하세요. 그 요일이 된다고 답한 사람이 자동으로 들어가요(심연 4명, 나머지 8명까지).</p>`;
-  for(const dg of DUNGEONS){const c=CF[dg.key];
+  let h=`<div class="sheet-bg" data-act="close-bg"><form class="sheet" id="cff"><h2>✅ 일정 확정</h2><p class="sub">던전마다 요일을 고르고, 요일별로 시간을 정하세요. 그 요일이 된다고 답한 사람이 자동으로 들어가요(심연·임프 4명, 나머지 8명까지).</p>`;
+  for(const dg of dOn(r.start)){const c=CF[dg.key];
     h+=`<div class="cfd" style="${cvars(dg)}"><h3>⚔ ${esc(dg.key)}</h3>
-      <div class="chips anchips">${days.map(d=>`<button type="button" class="${c.days.has(d.off)?'on':''}" data-act="cf-day" data-g="${esc(dg.key)}" data-o="${d.off}">${WDK[d.wd]} ${avail(d.off).length}<small>${sd(d.d)}</small></button>`).join('')}</div>
+      <div class="chips anchips">${days.map(d=>`<button type="button" class="${c.days.has(d.off)?'on':''}" data-act="cf-day" data-g="${esc(dg.key)}" data-o="${d.off}"${dg.until&&d.date>dg.until?' disabled style="opacity:.35"':''}>${WDK[d.wd]} ${avail(d.off).length}<small>${sd(d.d)}</small></button>`).join('')}</div>
 `;
     for(const o of [...c.days].sort((a,b)=>a-b)){const d=days[o];const av=avail(o);
       if(!c.picks[o])c.picks[o]=new Set(av.slice(0,maxFor(dg.key)).map(a=>a.uid));
@@ -1113,7 +1119,7 @@ function drawConfirm(r){
 }
 async function doConfirm(r){
   const days=rDays(r);const plan=[];
-  for(const dg of DUNGEONS){const c=CF[dg.key];for(const o of [...c.days].sort((a,b)=>a-b))plan.push({dungeon:dg.key,date:days[o].date,time:c.times[o]||'21:00',uids:[...(c.picks[o]||[])]})}
+  for(const dg of dOn(r.start)){const c=CF[dg.key];for(const o of [...c.days].sort((a,b)=>a-b))plan.push({dungeon:dg.key,date:days[o].date,time:c.times[o]||'21:00',uids:[...(c.picks[o]||[])]})}
   if(!plan.length){$('#cfErr').textContent='확정할 요일을 하나 이상 골라 주세요.';return}
   {const over=plan.find(p=>p.uids.length>maxFor(p.dungeon));if(over){$('#cfErr').textContent=`${over.dungeon}는 ${maxFor(over.dungeon)}명까지예요. 체크를 줄여 주세요.`;return}}
   const btn=$('#cff button.pri');btn.disabled=true;btn.textContent='올리는 중…';
@@ -1284,7 +1290,7 @@ function openHelp(){
     <p>날짜 누르기 → <b>이 날 참여 신청</b> → 던전·시간 고르기. 같은 날·던전·시간 파티가 있으면 자동으로 합류해요.</p>
     <h3>💬 댓글로 신청</h3>
     <p>날짜와 던전을 쓰면 캘린더에 자동으로 등록돼요.</p>
-    <div class="ex">토요일 글렌 9시</div><div class="ex">다음주 월~수 브리 21:30</div><div class="ex">20일 21일 글렌 브리</div><div class="ex">금요일 크롬 심연 10시</div><div class="ex">토요일 믿음의 균열 9시</div>
+    <div class="ex">토요일 글렌 9시</div><div class="ex">다음주 월~수 브리 21:30</div><div class="ex">20일 21일 글렌 브리</div><div class="ex">금요일 크롬 심연 10시</div><div class="ex">토요일 믿음의 균열 9시</div><div class="ex">일요일 임프 8시</div>
     <ul><li>"9시"는 저녁 9시예요. 아침이면 "오전 9시"</li><li>다른 사람 댓글의 <b>나도 참여</b>로 바로 합류</li></ul>
     <h3>✋ 취소·삭제</h3>
     <p>파티의 <b>참여 취소</b>. 파티를 만든 사람과 길드장은 <b>파티 삭제</b>도 할 수 있어요. 지난 일정은 자동으로 정리돼요.</p>
