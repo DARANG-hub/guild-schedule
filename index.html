@@ -468,6 +468,10 @@ header .swords{width:30px;height:30px;vertical-align:-6px;margin-right:4px;filte
 .ev.evbg .ev-name,.ev.evbg .ev-time{color:#fff!important;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 .ev.evbg .ev-top{min-height:110px;align-items:flex-start}
 .ev.evbg .ev-count{background:rgba(14,18,60,.75)!important;color:#fff!important;border:1px solid rgba(233,216,166,.7)}
+/* 다가오는 파티는 그림이 더 선명하게 */
+.ev.evbg:not(.past){background:linear-gradient(180deg,rgba(14,18,60,.42) 0%,rgba(14,18,60,.08) 26%,rgba(240,242,255,0) 40%,rgba(240,242,255,.5) 68%,rgba(240,242,255,.72) 100%),var(--bgi) var(--bgp)/cover!important}
+.ev.evbg:not(.past) .pp.slot{background:rgba(255,255,255,.8)!important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.ev.evbg:not(.past) .ev-memo{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85)}
 </style>
 <div id="splash"><div class="sp-stage" id="spStage"><img id="spImg" alt="">
   <div class="sp-track"><div class="sp-fill" id="spFill"></div>
