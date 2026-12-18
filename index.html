@@ -472,6 +472,7 @@ header .swords{width:30px;height:30px;vertical-align:-6px;margin-right:4px;filte
 .ev.evbg:not(.past){background:linear-gradient(180deg,rgba(14,18,60,.42) 0%,rgba(14,18,60,.08) 26%,rgba(240,242,255,0) 40%,rgba(240,242,255,.5) 68%,rgba(240,242,255,.72) 100%),var(--bgi) var(--bgp)/cover!important}
 .ev.evbg:not(.past) .pp.slot{background:rgba(255,255,255,.8)!important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .ev.evbg:not(.past) .ev-memo{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+.rshare{margin-top:8px}.btn.kakao{width:100%;background:#fee500!important;color:#191600!important;border:none!important;font-weight:700}
 </style>
 <div id="splash"><div class="sp-stage" id="spStage"><img id="spImg" alt="">
   <div class="sp-track"><div class="sp-fill" id="spFill"></div>
@@ -866,6 +867,7 @@ function openProfile(after){
       <div class="f"><label>비밀번호 (6자 이상)</label><input name="lpw" type="password" autocomplete="new-password" minlength="6" ${m.name?'':'required'}></div></div>
       ${m.name?'':`<p class="hint">이미 아이디가 있나요? <button type="button" class="linkish" style="color:var(--accent);text-decoration:underline" data-act="login">로그인하기</button></p>`}`
       :`<div class="acct">로그인 아이디: <b>${esc(loginId())}</b> · 다른 폰에서도 이 아이디로 로그인할 수 있어요.</div>`}
+      <div class="acct" style="margin-top:6px;font-size:12px;opacity:.8">고유번호: <code style="user-select:all;word-break:break-all">${esc(S.uid||'')}</code>${S.isDev?' · 🛠 개발자':''}</div>
     </div>
     <div class="sect"><h3>🎨 화면 테마</h3>
       <div class="chips" id="themePick">${[['a','🌙 Selene (기본)'],['b','✦ 자정의 서고'],['basic','심플']].map(([v,t])=>`<button type="button" data-act="theme" data-v="${v}" class="${curTheme()===v?'on':''}">${t}</button>`).join('')}</div>
@@ -1066,7 +1068,33 @@ function renderRound(){
     h+=`<div class="radmin">${open?`<button class="btn pri" data-act="round-confirm">확정하기</button>`:`<button class="btn sec" data-act="round-new">새 모집 열기</button>`}
       <button class="btn danger" data-act="round-del" data-id="${esc(r.id)}">${open?'모집 취소':'목록에서 지우기'}</button></div>`;
   }
+  if(canShare())h+=`<div class="rshare"><button class="btn kakao" data-act="share-round" data-id="${esc(r.id)}">📤 카톡으로 공유</button></div>`;
   return h+`</div>`;
+}
+// 공유 버튼: 길드장·부길드장·개발자(meta/devs)만
+function canShare(){return !!(S.isOwner||S.isDev)}
+function roundShareText(r){
+  const days=rDays(r),as=ansOf(r),open=r.status==='open';
+  const span=`${sd(days[0].d)}(${WDK[days[0].wd]}) ~ ${sd(days[6].d)}(${WDK[days[6].wd]})`;
+  const link=location.origin+location.pathname;
+  const L=[];
+  if(r.confirmed&&r.confirmed.length){
+    L.push(`🌙 [Selene] 이번 주 확정 일정`,span,'');
+    const cs=[...r.confirmed].sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+    for(const c of cs){const d=dun(c.dungeon);const ev=S.events.find(e=>e.id===c.eventId);const js=ev?joinsOf(ev.id):[];const max=ev?maxOf(ev):maxFor(c.dungeon);
+      const dt=parseYmd(c.date);
+      L.push(`⚔ ${d.key} · ${sd(dt)}(${WDK[dt.getDay()]}) ${c.time||'시간 미정'} · ${js.length}/${max}명`);
+      if(js.length)L.push(`   ${js.map(j=>nameOf(j.uid)).join(', ')}`);}
+    L.push('',open?'아직 답하지 않은 분은 가능한 요일도 알려 주세요!':'못 오시게 되면 앱에서 참여 취소 부탁드려요 🙏');
+  }else{
+    L.push(`🌙 [Selene] 주간 파티 모집이 열렸어요`,span,'',`가능한 요일을 앱에서 답해 주세요!`,`✍️ 지금까지 ${as.length}명 응답`);
+  }
+  L.push('',`👉 ${link}`);
+  return L.join('\n');
+}
+async function shareText(text){
+  if(navigator.share){try{await navigator.share({text});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text);toast('복사했어요. 카톡방에 붙여넣어 주세요')}catch(e){prompt('아래 내용을 복사해 주세요',text)}
 }
 function nextThursday(){const t=new Date();const d=new Date(t.getFullYear(),t.getMonth(),t.getDate());const k=(4-d.getDay()+7)%7;return addDays(d,k)}
 function openRoundNew(){
@@ -1377,6 +1405,7 @@ document.addEventListener('click',async e=>{
       if(delArm!=='t:'+el.dataset.u){delArm='t:'+el.dataset.u;el.classList.add('armed');toast('한 번 더 누르면 길드장을 넘겨요');setTimeout(()=>{if(delArm==='t:'+el.dataset.u){delArm=null;el.classList.remove('armed')}},3000);return}
       delArm=null;if(isLeader())await saveRoles(el.dataset.u,S.uid,'길드장을 넘겼어요');break}
     case'round-new':if(S.isOwner)openRoundNew();break;
+    case'share-round':{if(!canShare())break;const r=S.rounds.find(x=>x.id===el.dataset.id);if(r)shareText(roundShareText(r));break}
     case'round-confirm':if(S.isOwner)openConfirm();break;
     case'round-del':{
       if(delArm!=='r:'+el.dataset.id){delArm='r:'+el.dataset.id;el.textContent='한 번 더 누르면 지워요';setTimeout(()=>{if(delArm==='r:'+el.dataset.id){delArm=null;render()}},3000);return}
@@ -1463,6 +1492,7 @@ async function cleanupPast(){
   S.db.collection('events').where('date','>=',since).onSnapshot(s=>{S.events=s.docs.map(d=>({...d.data(),id:d.id})).filter(e=>e.date);done('events',s);render()},fail('events'));
   S.db.collection('joins').where('at','>=',Date.now()-120*864e5).onSnapshot(s=>{S.joins=s.docs.map(d=>({...d.data(),_id:d.id})).filter(j=>j.eventId&&j.uid);done('joins',s);if(S.loaded_)setTimeout(checkAutoCal,800);render()},fail('joins'));
   S.db.collection('meta').doc('admins').onSnapshot(s=>{const d=s.exists?s.data():null;const u=Array.isArray(d?.uids)?d.uids:[];S.leader=d?.leader||u[0]||null;S.sub=d?.leader?(d.sub||null):(u[1]||null);S.admins=[S.leader,S.sub].filter(Boolean);S.isOwner=S.admins.includes(S.uid);S.adminsLoaded=true;render()},e=>{console.error('admins',e);S.adminsLoaded=true;render()});
+  S.db.collection('meta').doc('devs').onSnapshot(s=>{const u=s.exists&&Array.isArray(s.data().uids)?s.data().uids:[];S.devs=u;S.isDev=u.includes(S.uid);render()},e=>{S.devs=[];S.isDev=false});
   S.db.collection('rounds').where('start','>=',ymd(addDays(new Date(),-40))).onSnapshot(s=>{S.rounds=s.docs.map(d=>({...d.data(),id:d.id})).filter(r=>r.start);render()},e=>console.error('rounds',e));
   S.db.collection('answers').where('at','>=',Date.now()-60*864e5).onSnapshot(s=>{S.answers=s.docs.map(d=>({...d.data(),_id:d.id})).filter(a=>a.roundId&&a.uid);render()},e=>console.error('answers',e));
   S.db.collection('comments').orderBy('at','desc').limit(60).onSnapshot(s=>{S.comments=s.docs.map(d=>({...d.data(),_id:d.id})).filter(c=>c.uid&&c.text);done('comments',s);render()},fail('comments'));
