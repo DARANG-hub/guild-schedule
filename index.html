@@ -472,7 +472,7 @@ header .swords{width:30px;height:30px;vertical-align:-6px;margin-right:4px;filte
 .ev.evbg:not(.past){background:linear-gradient(180deg,rgba(14,18,60,.42) 0%,rgba(14,18,60,.08) 26%,rgba(240,242,255,0) 40%,rgba(240,242,255,.5) 68%,rgba(240,242,255,.72) 100%),var(--bgi) var(--bgp)/cover!important}
 .ev.evbg:not(.past) .pp.slot{background:rgba(255,255,255,.8)!important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .ev.evbg:not(.past) .ev-memo{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85)}
-.rshare{margin-top:8px}.btn.kakao{width:100%;background:#fee500!important;color:#191600!important;border:none!important;font-weight:700}
+.btn.share{margin-left:auto;display:inline-flex;align-items:center;gap:5px}
 </style>
 <div id="splash"><div class="sp-stage" id="spStage"><img id="spImg" alt="">
   <div class="sp-track"><div class="sp-fill" id="spFill"></div>
@@ -1066,13 +1066,13 @@ function renderRound(){
   }
   if(S.isOwner&&writable()){
     h+=`<div class="radmin">${open?`<button class="btn pri" data-act="round-confirm">확정하기</button>`:`<button class="btn sec" data-act="round-new">새 모집 열기</button>`}
-      <button class="btn danger" data-act="round-del" data-id="${esc(r.id)}">${open?'모집 취소':'목록에서 지우기'}</button></div>`;
-  }
-  if(canShare())h+=`<div class="rshare"><button class="btn kakao" data-act="share-round" data-id="${esc(r.id)}">📤 카톡으로 공유</button></div>`;
+      <button class="btn danger" data-act="round-del" data-id="${esc(r.id)}">${open?'모집 취소':'목록에서 지우기'}</button>${shareBtn(r)}</div>`;
+  }else if(canShare())h+=`<div class="radmin">${shareBtn(r)}</div>`;
   return h+`</div>`;
 }
 // 공유 버튼: 길드장·부길드장·개발자(meta/devs)만
 function canShare(){return !!(S.isOwner||S.isDev)}
+const shareBtn=r=>canShare()?`<button class="btn sec share" data-act="share-round" data-id="${esc(r.id)}" aria-label="공유"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>공유</button>`:'';
 function roundShareText(r){
   const days=rDays(r),as=ansOf(r),open=r.status==='open';
   const span=`${sd(days[0].d)}(${WDK[days[0].wd]}) ~ ${sd(days[6].d)}(${WDK[days[6].wd]})`;
