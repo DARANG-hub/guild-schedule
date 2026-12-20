@@ -583,7 +583,7 @@ for(const d of DUNGEONS){const a=ART[d.key];if(a){d.img=`dg-${a.id}.png`;d.bg=`d
 const dImg=(d,c)=>d.img?`<img class="dimg ${c}" src="${d.img}" alt="" loading="lazy">`:'';
 const dOn=date=>DUNGEONS.filter(d=>!d.until||String(date)<=d.until); // 그 날짜에 열려 있는 던전
 const maxFor=name=>(DUNGEONS.find(d=>d.key===name)||{}).max||DEFAULT_MAX;
-const DISCORD_ON=false; // 디스코드 웹후크를 받으면 true로 바꿔요
+const DISCORD_ON=true; // 디스코드 알림 켜짐
 const TIMES=['10:00','13:00','15:00','17:00','19:00','20:00','21:00','22:00','23:00'];
 const WD=['일','월','화','수','목','금','토'];
 const $=s=>document.querySelector(s);
@@ -842,7 +842,7 @@ function renderMembers(){
     <div class="n"><b>${esc(m.name)}</b>${roleOf(m.u)?`<span class="tag">${roleOf(m.u)}</span>`:''}${m.u===S.uid?'<span class="tag">나</span>':''}<small>${esc(m.cls||'직업 미입력')}</small></div>
     <div class="st">예정 ${m.up}회</div>${S.isOwner&&writable()&&m.u!==S.uid?`<button class="btn sec" style="margin-left:8px;padding:6px 10px" data-act="madmin" data-u="${esc(m.u)}">관리</button>`:''}</div>`).join(''):`<p class="hint" style="margin:0">아직 아무도 없어요.</p>`;
   h+=`</div>`;
-  if(DISCORD_ON&&S.isOwner&&writable())h+=`<div class="card"><h3>🔔 디스코드 알림</h3><p class="hint" style="margin-bottom:10px">주간 모집이 열리거나 확정되면 길드 디스코드 채널에 자동으로 글을 올려요.</p><button class="btn sec" data-act="dc-open">알림 설정</button></div>`;
+  if(DISCORD_ON&&(S.isOwner||S.isDev)&&writable())h+=`<div class="card"><h3>🔔 디스코드 알림</h3><p class="hint" style="margin-bottom:10px">주간 모집이 열리거나 확정되면 길드 디스코드 채널에 자동으로 글을 올려요.</p><button class="btn sec" data-act="dc-open">알림 설정</button></div>`;
   if(S.adminsLoaded&&!S.admins.length&&writable())h+=`<div class="card"><h3>👑 길드장이 아직 없어요</h3><p class="hint">길드장은 주간 모집을 열고 확정하며, 부길드장을 지정할 수 있어요. 처음 누른 사람이 길드장이 되니 길드장 본인이 눌러 주세요.</p><button class="btn pri" data-act="claim-admin">내가 길드장 하기</button></div>`;
   const mine=S.events.filter(e=>evEnd(e).getTime()>nowT&&joinsOf(e.id).some(j=>j.uid===S.uid)).sort((a,b)=>(a.date+(a.time||'99')).localeCompare(b.date+(b.time||'99')));
   if(S.uid){h+=`<div class="card"><h3>내 참여 예정</h3>${mine.length?mine.map(e=>{const d=dun(e.content);
@@ -1184,7 +1184,7 @@ async function doConfirm(r){
   }
   await guard(S.db.collection('rounds').doc(safe(r.id)).set({...stripId(r),status:'closed',confirmed,closedAt:Date.now()}));
   closeModal();toast(fail?'일부를 올리지 못했어요 — Firebase 규칙을 확인해 주세요':`확정했어요 · 파티 ${plan.length}개`);
-  dcConfirmed(plan);
+  dcConfirmed(plan,r);
   if(plan[0]){S.sel=plan[0].date;const d=parseYmd(plan[0].date);S.month=new Date(d.getFullYear(),d.getMonth(),1)}
   render();
 }
@@ -1208,29 +1208,45 @@ function checkAutoCal(){
 /* ---------- 디스코드 알림 (길드장·부길드장만 설정·전송) ---------- */
 const DC_RE=/^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
 async function dcLoad(){if(!S.isOwner)return null;try{const s=await S.db.collection('meta').doc('discord').get();S.dc=s.exists?s.data():{};return S.dc}catch(e){console.error(e);S.dc=null;return null}}
-async function dcSend(kind,embed){
-  if(!DISCORD_ON)return false;
-  const c=S.dc||await dcLoad();if(!c||!c.url||!DC_RE.test(c.url))return false;
-  if(kind!=='test'&&!(c[kind]))return false;
-  const payload={username:'Selene',avatar_url:appUrl()+'icon-512.png',allowed_mentions:{parse:[]},embeds:[{color:0x3b4cc8,url:appUrl(),...embed,footer:{text:'Selene 길드 사냥 일정'}}]};
-  try{const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});if(r.ok)return true;if(r.status===404||r.status===401){toast('디스코드 웹후크 주소가 바뀐 것 같아요. 다시 설정해 주세요');return false}}
-  catch(e){/* 브라우저가 막으면 아래 방식으로 다시 보내요 */}
-  try{const f=new FormData();f.append('payload_json',JSON.stringify(payload));await fetch(c.url,{method:'POST',mode:'no-cors',body:f});return true}catch(e){console.error(e);return false}
+// opt: {thread_name} → 포럼에 새 글, {thread_id} → 그 글에 댓글. 결과: {ok, thread}
+async function dcSend(kind,embed,opt={}){
+  if(!DISCORD_ON)return {ok:false};
+  const c=opt.cfg||S.dc||await dcLoad();if(!c||!c.url||!DC_RE.test(c.url))return {ok:false};
+  if(kind!=='test'&&!(c[kind]))return {ok:false};
+  const forum=c.forum!==false;
+  const base={username:'Selene',avatar_url:appUrl()+'icon-512.png',allowed_mentions:{parse:[]},embeds:[{color:kind==='confirm'?0x3ba55d:0x3b4cc8,url:appUrl(),...embed,footer:{text:'Selene 길드 사냥 일정'}}]};
+  const tries=[];
+  if(forum&&opt.thread_id)tries.push({q:'&thread_id='+opt.thread_id,p:base});
+  if(forum&&opt.thread_name)tries.push({q:'',p:{...base,thread_name:String(opt.thread_name).slice(0,100)}});
+  tries.push({q:'',p:base});
+  for(const t of tries){
+    try{const r=await fetch(c.url+'?wait=true'+t.q,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(t.p)});
+      if(r.ok){let j={};try{j=await r.json()}catch(_){};return {ok:true,thread:t.p.thread_name?j.channel_id:(opt.thread_id||null)}}
+      if(r.status===404||r.status===401){toast('디스코드 웹후크 주소가 바뀐 것 같아요. 다시 설정해 주세요');return {ok:false}}
+      continue; // 400 등: 다음 방식으로
+    }catch(e){break /* 브라우저가 막으면 아래 방식으로 */}
+  }
+  try{const t=tries[0];const f=new FormData();f.append('payload_json',JSON.stringify(t.p));await fetch(c.url+(t.q?'?'+t.q.slice(1):''),{method:'POST',mode:'no-cors',body:f});return {ok:true}}catch(e){console.error(e);return {ok:false}}
 }
 const dcDay=ds=>{const d=parseYmd(ds);return `${d.getMonth()+1}/${d.getDate()}(${WDK[d.getDay()]})`};
-function dcOpenRound(r){const days=rDays(r);
-  return dcSend('open',{title:'📢 주간 모집이 열렸어요',description:`**${dcDay(days[0].date)} ~ ${dcDay(days[6].date)}**\n가능한 요일을 앱에서 답해 주세요 → ${appUrl()}`})}
-function dcConfirmed(list){
+const dcTitle=r=>{const days=rDays(r);return `📢 ${dcDay(days[0].date)} ~ ${dcDay(days[6].date)} 주간 모집`};
+async function dcOpenRound(r){const days=rDays(r);
+  const res=await dcSend('open',{title:'📢 주간 모집이 열렸어요',description:`**${dcDay(days[0].date)} ~ ${dcDay(days[6].date)}**\n가능한 요일을 앱에서 답해 주세요 → ${appUrl()}`},{thread_name:dcTitle(r)});
+  if(res.thread){try{await S.db.collection('rounds').doc(safe(r.id)).set({...stripId(r),dcThread:String(res.thread)})}catch(e){console.error(e)}}
+  return res.ok}
+function dcConfirmed(list,r){
   return dcSend('confirm',{title:'✅ 일정이 확정됐어요',description:`앱에서 자세히 보기 → ${appUrl()}`,
-    fields:list.slice(0,20).map(p=>({name:`⚔ ${dun(p.dungeon).key} · ${dcDay(p.date)} ${p.time||'시간 미정'}`,value:(p.uids.map(u=>nameOf(u)).join(', ')||'—').slice(0,1000)}))})}
+    fields:list.slice(0,20).map(p=>({name:`⚔ ${dun(p.dungeon).key} · ${dcDay(p.date)} ${p.time||'시간 미정'}`,value:(p.uids.map(u=>nameOf(u)).join(', ')||'—').slice(0,1000)}))},
+    r?{thread_id:r.dcThread||null,thread_name:r.dcThread?null:dcTitle(r).replace('주간 모집','확정 일정').replace('📢','✅')}:{})}
 async function openDiscord(){
-  const c=(await dcLoad())||{};
+  const c=(S.isOwner?await dcLoad():null)||{};
   $('#modal').innerHTML=`<div class="sheet-bg" data-act="close-bg"><form class="sheet" id="dcf">
     <h2>🔔 디스코드 알림</h2><p class="sub">길드 디스코드 채널에 자동으로 글을 올려요. @everyone 없이 조용히 올라가요.</p>
     <div class="f"><label>웹후크 주소</label><input name="url" type="url" autocapitalize="off" autocorrect="off" placeholder="https://discord.com/api/webhooks/..." value="${esc(c.url||'')}"></div>
     <p class="hint">디스코드 채널 설정 → 연동 → 웹후크 → 새 웹후크 → 웹후크 URL 복사. 이 주소는 길드장·부길드장만 볼 수 있어요.</p>
     <label class="sw" style="margin-bottom:8px"><span>📢 주간 모집이 열렸을 때</span><input type="checkbox" name="open" ${c.open!==false?'checked':''}></label>
-    <label class="sw"><span>✅ 일정이 확정됐을 때</span><input type="checkbox" name="confirm" ${c.confirm!==false?'checked':''}></label>
+    <label class="sw" style="margin-bottom:8px"><span>✅ 일정이 확정됐을 때</span><input type="checkbox" name="confirm" ${c.confirm!==false?'checked':''}></label>
+    <label class="sw"><span>💬 포럼 채널이에요 (매주 새 글로 올리기)</span><input type="checkbox" name="forum" ${c.forum!==false?'checked':''}></label>
     <p class="ferr" id="dcErr" style="margin-top:10px"></p>
     <div class="acts"><button type="button" class="btn ghost" data-act="close">닫기</button><button type="button" class="btn sec" data-act="dc-test">시험 보내기</button><button class="btn pri">저장</button></div>
   </form></div>`;
@@ -1239,7 +1255,8 @@ async function openDiscord(){
 async function dcSave(){
   const f=new FormData($('#dcf'));const url=String(f.get('url')||'').trim();
   if(url&&!DC_RE.test(url)){$('#dcErr').textContent='디스코드 웹후크 주소가 아니에요. https://discord.com/api/webhooks/ 로 시작해야 해요.';return false}
-  const body={url,open:!!f.get('open'),confirm:!!f.get('confirm'),by:S.uid,at:Date.now()};
+  const body={url,open:!!f.get('open'),confirm:!!f.get('confirm'),forum:!!f.get('forum'),by:S.uid,at:Date.now()};
+  if(!S.isOwner){$('#dcErr').textContent='저장은 길드장·부길드장만 할 수 있어요. 시험 보내기는 누구나 해 볼 수 있어요.';return false}
   if(await guard(S.db.collection('meta').doc('discord').set(body),url?'디스코드 알림을 저장했어요':'디스코드 알림을 껐어요')){S.dc=body;return true}
   return false;
 }
@@ -1382,10 +1399,13 @@ document.addEventListener('click',async e=>{
       }break}
     case'post':if(writable())needName(postComment);break;
     case'help':openHelp();break;
-    case'dc-open':if(S.isOwner)openDiscord();break;
-    case'dc-test':{if(!S.isOwner)break;if(!(await dcSave()))break;
-      if(!S.dc.url){toast('웹후크 주소를 먼저 넣어 주세요');break}
-      const ok=await dcSend('test',{title:'🔔 Selene 알림 시험',description:`이 채널로 주간 모집·확정 알림이 올라와요.\n${appUrl()}`});
+    case'dc-open':if(S.isOwner||S.isDev)openDiscord();break;
+    case'dc-test':{if(!(S.isOwner||S.isDev))break;
+      const f=new FormData($('#dcf'));const url=String(f.get('url')||'').trim();
+      if(!url){toast('웹후크 주소를 먼저 넣어 주세요');break}
+      if(!DC_RE.test(url)){$('#dcErr').textContent='디스코드 웹후크 주소가 아니에요. https://discord.com/api/webhooks/ 로 시작해야 해요.';break}
+      const cfg={url,open:true,confirm:true,forum:!!f.get('forum')};
+      const ok=(await dcSend('test',{title:'🔔 Selene 알림 시험',description:`이 채널로 주간 모집·확정 알림이 올라와요.\n${appUrl()}`},{cfg,thread_name:'🔔 Selene 알림 시험'})).ok;
       toast(ok?'보냈어요. 디스코드 채널을 확인해 주세요':'보내지 못했어요. 주소를 확인해 주세요');break}
     case'theme':{const v=el.dataset.v;try{localStorage.setItem('guild.theme',v)}catch(_){}window.applyTheme&&applyTheme(v);
       document.querySelectorAll('#themePick button').forEach(b=>b.classList.toggle('on',b===el));break}
