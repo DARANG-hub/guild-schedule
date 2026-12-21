@@ -472,7 +472,7 @@ header .swords{width:30px;height:30px;vertical-align:-6px;margin-right:4px;filte
 .ev.evbg:not(.past){background:linear-gradient(180deg,rgba(14,18,60,.42) 0%,rgba(14,18,60,.08) 26%,rgba(240,242,255,0) 40%,rgba(240,242,255,.5) 68%,rgba(240,242,255,.72) 100%),var(--bgi) var(--bgp)/cover!important}
 .ev.evbg:not(.past) .pp.slot{background:rgba(255,255,255,.8)!important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .ev.evbg:not(.past) .ev-memo{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85)}
-.btn.share{margin-left:auto;display:inline-flex;align-items:center;gap:5px}
+.btn.share{margin-left:auto;display:inline-flex;align-items:center;gap:5px}.btn.share.dcbtn+.btn.share{margin-left:6px}
 </style>
 <div id="splash"><div class="sp-stage" id="spStage"><img id="spImg" alt="">
   <div class="sp-track"><div class="sp-fill" id="spFill"></div>
@@ -1066,12 +1066,13 @@ function renderRound(){
   }
   if(S.isOwner&&writable()){
     h+=`<div class="radmin">${open?`<button class="btn pri" data-act="round-confirm">확정하기</button>`:`<button class="btn sec" data-act="round-new">새 모집 열기</button>`}
-      <button class="btn danger" data-act="round-del" data-id="${esc(r.id)}">${open?'모집 취소':'목록에서 지우기'}</button>${shareBtn(r)}</div>`;
-  }else if(canShare())h+=`<div class="radmin">${shareBtn(r)}</div>`;
+      <button class="btn danger" data-act="round-del" data-id="${esc(r.id)}">${open?'모집 취소':'목록에서 지우기'}</button>${dcBtn(r)}${shareBtn(r)}</div>`;
+  }else if(canShare())h+=`<div class="radmin">${dcBtn(r)}${shareBtn(r)}</div>`;
   return h+`</div>`;
 }
 // 공유 버튼: 길드장·부길드장·개발자(meta/devs)만
 function canShare(){return !!(S.isOwner||S.isDev)}
+const dcBtn=r=>DISCORD_ON&&canShare()?`<button class="btn sec share dcbtn" data-act="dc-round" data-id="${esc(r.id)}" aria-label="디스코드로 보내기">💬 디스코드</button>`:'';
 const shareBtn=r=>canShare()?`<button class="btn sec share" data-act="share-round" data-id="${esc(r.id)}" aria-label="공유"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>공유</button>`:'';
 function roundShareText(r){
   const days=rDays(r),as=ansOf(r),open=r.status==='open';
@@ -1207,11 +1208,12 @@ function checkAutoCal(){
 
 /* ---------- 디스코드 알림 (길드장·부길드장만 설정·전송) ---------- */
 const DC_RE=/^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
+function dcLocal(){try{const j=JSON.parse(localStorage.getItem('guild.dc')||'null');return j&&j.url?{open:true,confirm:true,...j}:null}catch(_){return null}}
 async function dcLoad(){if(!S.isOwner)return null;try{const s=await S.db.collection('meta').doc('discord').get();S.dc=s.exists?s.data():{};return S.dc}catch(e){console.error(e);S.dc=null;return null}}
 // opt: {thread_name} → 포럼에 새 글, {thread_id} → 그 글에 댓글. 결과: {ok, thread}
 async function dcSend(kind,embed,opt={}){
   if(!DISCORD_ON)return {ok:false};
-  const c=opt.cfg||S.dc||await dcLoad();if(!c||!c.url||!DC_RE.test(c.url))return {ok:false};
+  let c=opt.cfg||(S.dc&&S.dc.url?S.dc:await dcLoad());if(!c||!c.url)c=dcLocal();if(c&&c.url)c={...c,url:String(c.url).trim()};if(!c||!c.url||!DC_RE.test(c.url))return {ok:false};
   if(kind!=='test'&&!(c[kind]))return {ok:false};
   const forum=c.forum!==false;
   const base={username:'Selene',avatar_url:appUrl()+'icon-512.png',allowed_mentions:{parse:[]},embeds:[{color:kind==='confirm'?0x3ba55d:0x3b4cc8,url:appUrl(),...embed,footer:{text:'Selene 길드 사냥 일정'}}]};
@@ -1239,7 +1241,7 @@ function dcConfirmed(list,r){
     fields:list.slice(0,20).map(p=>({name:`⚔ ${dun(p.dungeon).key} · ${dcDay(p.date)} ${p.time||'시간 미정'}`,value:(p.uids.map(u=>nameOf(u)).join(', ')||'—').slice(0,1000)}))},
     r?{thread_id:r.dcThread||null,thread_name:r.dcThread?null:dcTitle(r).replace('주간 모집','확정 일정').replace('📢','✅')}:{})}
 async function openDiscord(){
-  const c=(S.isOwner?await dcLoad():null)||{};
+  const c=(S.isOwner?await dcLoad():dcLocal())||{};
   $('#modal').innerHTML=`<div class="sheet-bg" data-act="close-bg"><form class="sheet" id="dcf">
     <h2>🔔 디스코드 알림</h2><p class="sub">길드 디스코드 채널에 자동으로 글을 올려요. @everyone 없이 조용히 올라가요.</p>
     <div class="f"><label>웹후크 주소</label><input name="url" type="url" autocapitalize="off" autocorrect="off" placeholder="https://discord.com/api/webhooks/..." value="${esc(c.url||'')}"></div>
@@ -1256,7 +1258,7 @@ async function dcSave(){
   const f=new FormData($('#dcf'));const url=String(f.get('url')||'').trim();
   if(url&&!DC_RE.test(url)){$('#dcErr').textContent='디스코드 웹후크 주소가 아니에요. https://discord.com/api/webhooks/ 로 시작해야 해요.';return false}
   const body={url,open:!!f.get('open'),confirm:!!f.get('confirm'),forum:!!f.get('forum'),by:S.uid,at:Date.now()};
-  if(!S.isOwner){$('#dcErr').textContent='저장은 길드장·부길드장만 할 수 있어요. 시험 보내기는 누구나 해 볼 수 있어요.';return false}
+  if(!S.isOwner){try{localStorage.setItem('guild.dc',JSON.stringify(body))}catch(_){}toast('이 폰에 저장했어요 (디스코드 버튼용)');return true}
   if(await guard(S.db.collection('meta').doc('discord').set(body),url?'디스코드 알림을 저장했어요':'디스코드 알림을 껐어요')){S.dc=body;return true}
   return false;
 }
@@ -1425,6 +1427,13 @@ document.addEventListener('click',async e=>{
       if(delArm!=='t:'+el.dataset.u){delArm='t:'+el.dataset.u;el.classList.add('armed');toast('한 번 더 누르면 길드장을 넘겨요');setTimeout(()=>{if(delArm==='t:'+el.dataset.u){delArm=null;el.classList.remove('armed')}},3000);return}
       delArm=null;if(isLeader())await saveRoles(el.dataset.u,S.uid,'길드장을 넘겼어요');break}
     case'round-new':if(S.isOwner)openRoundNew();break;
+    case'dc-round':{if(!canShare())break;const r=S.rounds.find(x=>x.id===el.dataset.id);if(!r)break;
+      const conf=r.confirmed&&r.confirmed.length;
+      if(!confirm(conf?'확정된 일정을 디스코드에 올릴까요?':'이번 주 모집을 디스코드에 올릴까요?'))break;
+      let ok;
+      if(conf){const list=[...r.confirmed].sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).map(c=>({dungeon:c.dungeon,date:c.date,time:c.time,uids:joinsOf(c.eventId).map(j=>j.uid)}));ok=(await dcConfirmed(list,r)).ok}
+      else ok=await dcOpenRound(r);
+      toast(ok?'디스코드에 올렸어요':'올리지 못했어요. 디스코드 알림 설정을 확인해 주세요');break}
     case'share-round':{if(!canShare())break;const r=S.rounds.find(x=>x.id===el.dataset.id);if(r)shareText(roundShareText(r));break}
     case'round-confirm':if(S.isOwner)openConfirm();break;
     case'round-del':{
