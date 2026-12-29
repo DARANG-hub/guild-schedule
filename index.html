@@ -684,6 +684,7 @@ function renderSplit(){
     ${mine?`<button class="btn sec" data-act="sp-del" data-id="${esc(s._id)}">삭제</button>`:''}</div>`}).join('');
 }
 function openSplit(){
+  COUPONS=null;
   const names=Object.values(S.members).map(m=>m.name).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko'));
   $('#modal').innerHTML=`<div class="sheet-bg" data-act="close-bg"><form class="sheet" id="spForm"><h2>분배 등록</h2>
   <div class="f"><label>아이템 이름</label><input name="item" required maxlength="40"></div>
@@ -698,15 +699,24 @@ function openSplit(){
   <p class="sub" id="spPrev"></p>
   <div class="acts"><button type="button" class="btn sec" data-act="sp-close">취소</button><button class="btn">저장</button></div></form></div>`;
 }
+let COUPONS=null;
+function showCoupons(d){
+  const box=$('#spCoupons');if(!box||!COUPONS)return;
+  if(!d.price){box.textContent='판매 가격을 입력해 주세요';return}
+  const pct=d.prem?4:5,base=calcSplit(d.price,d.prem,0,0,1).fee;
+  const rows=Object.entries(COUPONS).map(([rate,cost])=>({rate,cost,gain:base-calcSplit(d.price,d.prem,+rate,0,1).fee-cost,min:Math.ceil(cost*10000/(pct*rate))})).sort((a,b)=>b.gain-a.gain);
+  if(!rows.length){box.textContent='등록된 쿠폰 매물이 없어요';return}
+  const best=rows[0];
+  box.innerHTML=`<p><b>${best.gain>0?`⭐ 추천: ${best.rate}% 쿠폰 구매 (${gold(best.gain)} 이득)`:'⭐ 추천: 지금은 쿠폰을 사지 않는 게 좋아요'}</b></p>`
+    +rows.map((x,i)=>`<button type="button" class="btn sec" style="margin:3px 0;display:block;text-align:left" data-act="sp-pick" data-rate="${x.rate}" data-cost="${x.cost}">${i===0&&x.gain>0?'⭐ ':''}${x.rate}% 쿠폰 ${gold(x.cost)} → ${x.gain>0?gold(x.gain)+' 이득':gold(-x.gain)+' 손해'}<br><small>판매가 ${gold(x.min)}보다 비싸면 안 사는 것보다 이득</small></button>`).join('');
+}
 async function loadCoupons(){
   const box=$('#spCoupons'),form=$('#spForm'),d=spRead(form);
   if(!window.COUPON_API){box.textContent='시세 주소(COUPON_API)가 아직 설정되지 않았어요';return}
   if(!d.price){box.textContent='판매 가격을 먼저 입력해 주세요';return}
   box.textContent='불러오는 중…';
   try{const r=await fetch(window.COUPON_API);if(!r.ok)throw 0;const {prices}=await r.json();
-    const base=calcSplit(d.price,d.prem,0,0,1).fee;
-    const rows=Object.entries(prices).map(([rate,cost])=>({rate,cost,gain:base-calcSplit(d.price,d.prem,+rate,0,1).fee-cost})).sort((a,b)=>b.gain-a.gain);
-    box.innerHTML=rows.length?rows.map(x=>`<button type="button" class="btn sec" style="margin:3px 0;display:block" data-act="sp-pick" data-rate="${x.rate}" data-cost="${x.cost}">${x.rate}% 쿠폰 ${gold(x.cost)} → ${x.gain>0?gold(x.gain)+' 이득':'손해'}</button>`).join(''):'등록된 쿠폰 매물이 없어요';
+    COUPONS=prices;showCoupons(d);
   }catch(_){box.textContent='시세를 불러오지 못했어요'}
 }
 function spRead(form){
@@ -715,6 +725,7 @@ function spRead(form){
   return {item:String(f.get('item')).trim(),price:Math.floor(+f.get('price')||0),prem:!!f.get('prem'),coupon:+f.get('coupon'),cost:Math.floor(+f.get('cost')||0),people};
 }
 document.addEventListener('input',e=>{const form=e.target.closest('#spForm');if(!form)return;const d=spRead(form),c=calcSplit(d.price,d.prem,d.coupon,d.cost,d.people.length);
+  showCoupons(d);
   $('#spPrev').textContent=d.people.length?`수수료 ${gold(c.fee)} · ${d.people.length}명 · 1인당 ${gold(c.each)}`:'파티원을 골라 주세요';});
 document.addEventListener('submit',async e=>{if(e.target.id!=='spForm')return;e.preventDefault();const d=spRead(e.target);
   if(!d.item||!d.price||!d.people.length){toast('이름, 가격, 파티원을 확인해 주세요');return}
