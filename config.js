@@ -12,3 +12,6 @@ window.APP_CONFIG = {
   // 길드 이름표(영문/숫자). 같은 Firebase로 다른 길드를 따로 쓰고 싶을 때 바꾸세요.
   guildCode: "my-guild"
 };
+
+// 쿠폰 시세 중계 주소 (Cloudflare Worker 주소를 따옴표 안에 붙여넣기)
+window.COUPON_API = '';

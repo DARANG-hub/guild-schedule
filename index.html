@@ -540,6 +540,7 @@ header .swords{width:30px;height:30px;vertical-align:-6px;margin-right:4px;filte
   <button data-tab="cal" class="on"><i class="th-emo">📅</i><svg class="th-ico" viewBox="0 0 32 32" aria-hidden="true"><rect class="body" x="4" y="6.5" width="24" height="22" rx="5"/><path class="acc" d="M4 11.5a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v2.5H4z"/><rect class="ring" x="9" y="3" width="3.2" height="6.5" rx="1.6"/><rect class="ring" x="19.8" y="3" width="3.2" height="6.5" rx="1.6"/><text class="ink ico-date" x="16" y="25" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Noto Sans KR,system-ui,sans-serif">17</text></svg>캘린더</button>
   <button data-tab="talk"><i class="th-emo">💬</i><svg class="th-ico" viewBox="0 0 32 32" aria-hidden="true"><path class="body" d="M7 5.5h18a5 5 0 0 1 5 5v8.5a5 5 0 0 1-5 5H15l-6.5 5v-5H7a5 5 0 0 1-5-5v-8.5a5 5 0 0 1 5-5z"/><circle class="ink" cx="10.5" cy="15" r="2"/><circle class="ink" cx="16" cy="15" r="2"/><circle class="ink" cx="21.5" cy="15" r="2"/></svg>댓글</button>
   <button data-tab="members"><i class="th-emo">👥</i><svg class="th-ico" viewBox="0 0 32 32" aria-hidden="true"><circle class="body back" cx="21.5" cy="9.5" r="4.6"/><path class="body back" d="M14.5 26.5a7.5 7 0 0 1 15 0z"/><circle class="body" cx="12" cy="11" r="5.2"/><path class="body" d="M2.5 28.5a9.5 8.5 0 0 1 19 0z"/></svg>길드원</button>
+  <button data-tab="split"><i class="th-emo">💰</i><i class="th-ico" style="font-style:normal;font-size:22px">💰</i>분배</button>
 </nav>
 <div id="modal"></div>
 <div class="toast" id="toast"></div>
@@ -600,7 +601,7 @@ const dlabel=s=>{const d=parseYmd(s);return `${d.getMonth()+1}월 ${d.getDate()}
 
 const today0=new Date();
 const S={db:null,user:null,uid:null,canWrite:true,isOwner:false,
-  members:{},events:[],joins:[],comments:[],admins:[],adminsLoaded:false,rounds:[],answers:[],rsel:null,leader:null,sub:null,profiles:{},asked:new Set(),
+  members:{},events:[],joins:[],comments:[],admins:[],adminsLoaded:false,rounds:[],answers:[],splits:[],rsel:null,leader:null,sub:null,profiles:{},asked:new Set(),
   tab:'cal',month:new Date(today0.getFullYear(),today0.getMonth(),1),sel:ymd(today0),
   loaded:false,slow:false,offline:false,busy:false};
 
@@ -664,8 +665,69 @@ function render(){
     else $('#clist').innerHTML=renderComments();
     return;
   }
-  v.innerHTML=S.tab==='cal'?renderCal():renderMembers();
+  v.innerHTML=S.tab==='split'?renderSplit():S.tab==='cal'?renderCal():renderMembers();
 }
+
+/* ---------- 분배 ---------- */
+const gold=n=>Math.floor(n).toLocaleString('ko-KR')+' G';
+function calcSplit(price,prem,coupon,cost,n){
+  const fee=Math.floor(price*(prem?4:5)*(100-coupon)/10000);
+  return {fee,each:n?Math.max(0,Math.floor((price-fee-cost)/n)):0};
+}
+function renderSplit(){
+  let h=writable()?'<div class="card"><button class="btn" data-act="sp-new">＋ 분배 등록</button></div>':'';
+  if(!S.splits.length)return h+'<div class="card">아직 분배 내역이 없어요.</div>';
+  return h+S.splits.map(s=>{const c=calcSplit(s.price,s.prem,s.coupon,s.cost,s.people.length),mine=s.by===S.uid&&writable();
+    return `<div class="card"><h3>${esc(s.item)}</h3><p>판매가 ${gold(s.price)} · 수수료 ${gold(c.fee)}${s.cost?` · 쿠폰값 ${gold(s.cost)}`:''}</p>
+    <p><b>1인당 ${gold(c.each)}</b> (${s.people.length}명) · 등록 ${esc(nameOf(s.by))}</p>
+    ${s.people.map((p,i)=>`<label style="display:block;padding:4px 0"><input type="checkbox" data-sp-paid="${esc(s._id)}" data-i="${i}" ${s.paid.includes(i)?'checked':''} ${mine?'':'disabled'}> ${esc(p)} ${s.paid.includes(i)?'· 지급 완료':''}</label>`).join('')}
+    ${mine?`<button class="btn sec" data-act="sp-del" data-id="${esc(s._id)}">삭제</button>`:''}</div>`}).join('');
+}
+function openSplit(){
+  const names=Object.values(S.members).map(m=>m.name).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ko'));
+  $('#modal').innerHTML=`<div class="sheet-bg" data-act="close-bg"><form class="sheet" id="spForm"><h2>분배 등록</h2>
+  <div class="f"><label>아이템 이름</label><input name="item" required maxlength="40"></div>
+  <div class="f"><label>판매 가격 (골드)</label><input name="price" type="number" min="1" required></div>
+  <label style="display:block;margin:8px 0"><input type="checkbox" name="prem"> 판매자 프리미엄 멤버십 (수수료 4%)</label>
+  <div class="f"><label>수수료 할인 쿠폰</label><select name="coupon">${[0,10,20,30,50,100].map(x=>`<option value="${x}">${x?x+'% 할인':'없음'}</option>`).join('')}</select></div>
+  <div class="f"><label>쿠폰 구매비 (갖고 있던 쿠폰이면 0)</label><input name="cost" type="number" min="0" value="0"></div>
+  <div class="f"><label>파티원</label>${names.map(n=>`<label style="display:inline-block;margin:4px 10px 4px 0"><input type="checkbox" name="who" value="${esc(n)}"> ${esc(n)}</label>`).join('')}</div>
+  <div class="f"><label>목록에 없는 사람 (쉼표로 구분)</label><input name="extra"></div>
+  <button type="button" class="btn sec" data-act="sp-price">쿠폰 시세 불러오기</button>
+  <div class="sub" id="spCoupons"></div>
+  <p class="sub" id="spPrev"></p>
+  <div class="acts"><button type="button" class="btn sec" data-act="sp-close">취소</button><button class="btn">저장</button></div></form></div>`;
+}
+async function loadCoupons(){
+  const box=$('#spCoupons'),form=$('#spForm'),d=spRead(form);
+  if(!window.COUPON_API){box.textContent='시세 주소(COUPON_API)가 아직 설정되지 않았어요';return}
+  if(!d.price){box.textContent='판매 가격을 먼저 입력해 주세요';return}
+  box.textContent='불러오는 중…';
+  try{const r=await fetch(window.COUPON_API);if(!r.ok)throw 0;const {prices}=await r.json();
+    const base=calcSplit(d.price,d.prem,0,0,1).fee;
+    const rows=Object.entries(prices).map(([rate,cost])=>({rate,cost,gain:base-calcSplit(d.price,d.prem,+rate,0,1).fee-cost})).sort((a,b)=>b.gain-a.gain);
+    box.innerHTML=rows.length?rows.map(x=>`<button type="button" class="btn sec" style="margin:3px 0;display:block" data-act="sp-pick" data-rate="${x.rate}" data-cost="${x.cost}">${x.rate}% 쿠폰 ${gold(x.cost)} → ${x.gain>0?gold(x.gain)+' 이득':'손해'}</button>`).join(''):'등록된 쿠폰 매물이 없어요';
+  }catch(_){box.textContent='시세를 불러오지 못했어요'}
+}
+function spRead(form){
+  const f=new FormData(form);
+  const people=[...new Set([...f.getAll('who'),...String(f.get('extra')).split(',').map(x=>x.trim()).filter(Boolean)])];
+  return {item:String(f.get('item')).trim(),price:Math.floor(+f.get('price')||0),prem:!!f.get('prem'),coupon:+f.get('coupon'),cost:Math.floor(+f.get('cost')||0),people};
+}
+document.addEventListener('input',e=>{const form=e.target.closest('#spForm');if(!form)return;const d=spRead(form),c=calcSplit(d.price,d.prem,d.coupon,d.cost,d.people.length);
+  $('#spPrev').textContent=d.people.length?`수수료 ${gold(c.fee)} · ${d.people.length}명 · 1인당 ${gold(c.each)}`:'파티원을 골라 주세요';});
+document.addEventListener('submit',async e=>{if(e.target.id!=='spForm')return;e.preventDefault();const d=spRead(e.target);
+  if(!d.item||!d.price||!d.people.length){toast('이름, 가격, 파티원을 확인해 주세요');return}
+  if(await guard(S.db.collection('splits').doc().set({...d,paid:[],by:S.uid,at:Date.now()}),'저장했어요'))closeModal();});
+document.addEventListener('change',async e=>{const b=e.target.closest('[data-sp-paid]');if(!b)return;const s=S.splits.find(x=>x._id===b.dataset.spPaid);if(!s)return;
+  const {_id,...body}=s,i=+b.dataset.i;body.paid=b.checked?[...new Set([...s.paid,i])]:s.paid.filter(x=>x!==i);
+  await guard(S.db.collection('splits').doc(_id).set(body),'저장했어요');});
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-act^="sp-"]');if(!el)return;
+  if(el.dataset.act==='sp-new'){if(!S.members[S.uid]?.name){openProfile(openSplit);return}openSplit()}
+  else if(el.dataset.act==='sp-close')closeModal();
+  else if(el.dataset.act==='sp-price')loadCoupons();
+  else if(el.dataset.act==='sp-pick'){const f=$('#spForm');f.coupon.value=el.dataset.rate;f.cost.value=el.dataset.cost;f.coupon.dispatchEvent(new Event('input',{bubbles:true}))}
+  else if(el.dataset.act==='sp-del'){if(el.dataset.armed)await guard(S.db.collection('splits').doc(el.dataset.id).delete(),'삭제했어요');else{el.dataset.armed=1;el.textContent='한 번 더 누르면 삭제'}}});
 
 /* ---------- 댓글 자동 감지 ---------- */
 const WDM={'월':0,'화':1,'수':2,'목':3,'금':4,'토':5,'일':6};
@@ -1524,6 +1586,7 @@ async function cleanupPast(){
   S.db.collection('meta').doc('devs').onSnapshot(s=>{const u=s.exists&&Array.isArray(s.data().uids)?s.data().uids:[];S.devs=u;S.isDev=u.includes(S.uid);render()},e=>{S.devs=[];S.isDev=false});
   S.db.collection('rounds').where('start','>=',ymd(addDays(new Date(),-40))).onSnapshot(s=>{S.rounds=s.docs.map(d=>({...d.data(),id:d.id})).filter(r=>r.start);render()},e=>console.error('rounds',e));
   S.db.collection('answers').where('at','>=',Date.now()-60*864e5).onSnapshot(s=>{S.answers=s.docs.map(d=>({...d.data(),_id:d.id})).filter(a=>a.roundId&&a.uid);render()},e=>console.error('answers',e));
+  S.db.collection('splits').orderBy('at','desc').limit(50).onSnapshot(s=>{S.splits=s.docs.map(d=>({...d.data(),_id:d.id}));render()},e=>console.error(e));
   S.db.collection('comments').orderBy('at','desc').limit(60).onSnapshot(s=>{S.comments=s.docs.map(d=>({...d.data(),_id:d.id})).filter(c=>c.uid&&c.text);done('comments',s);render()},fail('comments'));
 }catch(e){console.error(e);window.SPLASH&&SPLASH.finish();S.offline=true;
   S.offlineMsg=e&&e.code==='auth/operation-not-allowed'||e&&e.code==='auth/admin-restricted-operation'?'Firebase에서 익명 로그인을 켜야 해요 (안내서 2단계).':'연결 중 문제가 생겼어요 ('+esc(e&&e.code||e&&e.message||'오류')+'). 인터넷 연결과 config.js를 확인해주세요.';render()}})();
