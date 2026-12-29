@@ -14,4 +14,4 @@ window.APP_CONFIG = {
 };
 
 // 쿠폰 시세 중계 주소 (Cloudflare Worker 주소를 따옴표 안에 붙여넣기)
-window.COUPON_API = '';
+window.COUPON_API = 'https://selene-coupon.selene-coupondarangworkersdev.workers.dev';
